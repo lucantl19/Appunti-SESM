@@ -1,0 +1,411 @@
+\chapter{Architetture hardware}
+Nei moderni sistemi di elaborazione e misura, l'impiego di una catena digitale sostituisce quasi totalmente l'elaborazione analogica del segnale, relegando le interfacce analogiche esclusivamente ai segnali a radiofrequenza (RF). Le tecniche di elaborazione del segnale digitale consentono prestazioni irraggiungibili in ambito analogico, come ad esempio la realizzazione di filtri FIR a fase lineare, filtri adattativi (utilizzati in applicazioni radar) e algoritmi complessi di codifica audio e video.
+
+La struttura generale di un sistema di misura digitale prevede la conversione del fenomeno fisico al dominio numerico secondo la seguente catena:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture1}
+\end{figure}
+\begin{enumerate}
+    \item \textbf{Elemento sensibile} $\rightarrow$ rileva la grandezza dal sistema fisico.
+    \item \textbf{Dispositivo di trasduzione} $\rightarrow$ converte la grandezza fisica in un segnale elettrico.
+    \item \textbf{Condizionamento} $\rightarrow$ adatta le caratteristiche elettriche del segnale analogico.
+    \item \textbf{ADC} $\rightarrow$ campiona e digitalizza il segnale analogico.
+    \item \textbf{Microprocessore ($\mu$P) e Memoria} $\rightarrow$ gestiscono l'elaborazione e il salvataggio dei dati attraverso il bus di sistema.
+\end{enumerate}
+
+L'unico elemento che rimane fuori dal microcontrollore è l'elemento sensibile. Ad oggi anche ADC e condizionamento analogico (che richiede op-amp) sono integrati nel microcontrollore, anche se le soluzioni esterne rimangono più performanti nell'ambito delle misure ma richiedono interfaccia fisica e driver.
+
+\section{Real-time processing e on-line processing}
+Nel contesto dei segnali a tempo discreto $s(k)$, occorre distinguere concettualmente:
+\begin{itemize}
+    \item \textbf{Real-Time Processing $\neq$ Real-Time System} $\rightarrow$ il real-time processing rappresenta una modalità di elaborazione, mentre il real-time system indica il sistema complessivo vincolato temporalmente.
+    \item \textbf{On-Line Processing $\neq$ Interactive On-Line System} $\rightarrow$ l'on-line processing definisce una gestione continuativa sui blocchi di dati, distinta dai sistemi on-line puramente interattivi.
+\end{itemize}
+Sia il real-time processing sia l'on-line processing costituiscono metodologie di gestione dell'elaborazione destinate a sistemi real-time.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.45\linewidth]{immagini/architetture2}
+\end{figure}
+
+Nell'elaborazione real-time, l'elaborazione sul singolo campione deve concludersi prima dell'arrivo del campione successivo. La condizione necessaria per definire il tempo reale è:
+\[
+\text{Processing Time} < \text{Sample Time}
+\]
+L'intervallo residuo compreso tra la fine del tempo di elaborazione e l'inizio del periodo successivo costituisce il \textit{waiting time}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.45\linewidth]{immagini/architetture3}
+\end{figure}
+
+Nelle applicazioni on-line, l'elaborazione avviene in maniera continuata su gruppi di campioni senza interruzione del flusso. Per realizzare tale condizione tramite un sistema real-time, si adotta la tecnica del doppio buffer (\textit{ping-pong buffer}), in cui il tempo di elaborazione del blocco deve essere inferiore al tempo di riempimento del buffer stesso:
+\begin{itemize}
+	\item Mentre la CPU elabora i dati contenuti in un buffer (es.\ $B_1$), l'interfaccia di acquisizione scrive i nuovi campioni nell'altro buffer ($B_2$).
+	\item Quando $B_2$ è pieno (e l'elaborazione di $B_1$ è terminata), i ruoli si invertono: la CPU elabora $B_2$ e l'acquisizione scrive in $B_1$.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{immagini/architetture4}
+\end{figure}
+
+L'alternativa all'on-line processing consiste nello scartare i dati che il sistema non fa in tempo a elaborare. L'impatto di tale perdita dipende dall'applicazione:
+\begin{itemize}
+    \item \textbf{Analizzatore di spettro} $\rightarrow$ la perdita di pacchetti di campioni non compromette l'analisi globale.
+    \item \textbf{Wattmetro} $\rightarrow$ la perdita di dati è tollerabile solo in presenza di segnali stazionari.
+    \item \textbf{Oscilloscopio} $\rightarrow$ la perdita di dati non è accettabile qualora l'obiettivo consista nell'osservazione di un evento raro.
+\end{itemize}
+
+\section{Prestazioni dei Processori e Vincoli Fisici}
+Nei sistemi di calcolo, l'unità di misura fondamentale per la valutazione delle prestazioni è il \textbf{tempo}. L'approccio immediato per incrementare le prestazioni e ridurre i tempi di esecuzione consiste nell'aumentare la frequenza di clock del processore. Tuttavia, la frequenza di lavoro non può essere aumentata arbitrariamente a causa di vincoli fisici:
+\begin{itemize}
+    \item \textbf{Parametri distribuiti} $\rightarrow$ all'aumentare della frequenza, la lunghezza d'onda del segnale diventa confrontabile con le dimensioni fisiche del circuito.
+    \item \textbf{Correnti parassite elevate} $\rightarrow$ considerando le interconnessioni come capacità parassite, la corrente dinamica è descritta da:
+    \[
+    i(t) = C \cdot \frac{dv}{dt}
+    \]
+    Elevate variazioni di tensione per unità di tempo determinano forti correnti sulle linee.
+    \item \textbf{Dissipazione termica} $\rightarrow$ produzione eccessiva di calore causata dall'elevata potenza dinamica dissipata.
+\end{itemize}
+
+Per superare tali limitazioni fisiche si adottano strategie alternative:
+\begin{itemize}
+    \item \textbf{Esecuzione parallela (Out-of-Order Execution)} $\rightarrow$ incremento del numero di istruzioni completate per unità di tempo tramite l'aumento del numero di core di calcolo a bordo del chip, evitando la crescita incontrollata della frequenza.
+    \item \textbf{Ottimizzazione HW/SW e riduzione della latenza} $\rightarrow$ riorganizzazione dell'architettura hardware (Von Neumann vs Harvard) e del set di istruzioni software (RISC vs CISC) per abbattere la latenza (periferiche con DMA dedicato e gestione avanzata delle linee di interrupt IRQ). La latenza è definita come il ritardo che intercorre tra l'invio di una richiesta (input) e la ricezione della relativa risposta (output). 
+\end{itemize}
+
+\section{Architetture Von Neumann e Harvard}
+L'organizzazione dei sottosistemi di calcolo e memoria definisce il flusso operativo della macchina.
+
+Nell'\textbf{Architettura Von Neumann}, istruzioni di programma e dati risiedono all'interno del medesimo spazio di memoria fisica, rendendo l'allocazione della memoria flessibile. Il funzionamento interno è scandito dal ciclo continuo di:
+\begin{enumerate}
+    \item \textbf{Fetch} $\rightarrow$ prelievo dell'istruzione dalla memoria.
+    \item \textbf{Decode} $\rightarrow$ decodifica dell'istruzione prelevata.
+    \item \textbf{Execute} $\rightarrow$ esecuzione dell'operazione nell'ALU.
+    \item \textbf{Write Back} $\rightarrow$ scrittura del risultato in memoria o nei registri.
+\end{enumerate}
+
+Tale configurazione presenta vincoli operativi specifici:
+\begin{itemize}
+    \item \textbf{Gestione degli spazi} $\rightarrow$ spetta all'operatore evitare la sovrapposizione tra l'area dati e l'area istruzioni, per non causare anomalie di esecuzione.
+    \item \textbf{Collo di bottiglia del bus} $\rightarrow$ l'accesso condiviso a dati e istruzioni su un unico bus limita la velocità globale di elaborazione.
+    \item \textbf{Sicurezza} $\rightarrow$ la coesistenza di dati ed eseguibile nel medesimo spazio logico espone a vulnerabilità di sicurezza.
+    \item \textbf{Dimensionamento} $\rightarrow$ le memorie unificate tendono a richiedere tagli di dimensione maggiore.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{immagini/architetture5}
+\end{figure}
+
+L'\textbf{Architettura Harvard} separa fisicamente lo spazio di memoria istruzioni dalla memoria dati, impiegando percorsi di connessione indipendenti. Tale disaccoppiamento consente di sovrapporre temporalmente la fase di \textit{read} di un operando alla fase di \textit{fetch} dell'istruzione successiva, portando il completamento a un solo ciclo macchina contro i due cicli richiesti da Von Neumann.
+
+Caratteristiche comuni dei processori Harvard:
+\begin{itemize}
+    \item \textbf{Doppio spazio di memoria} $\rightarrow$ banchi separati per dati e codice di programma.
+    \item \textbf{Doppio bus} $\rightarrow$ linee dedicate per il bus istruzioni e per il bus dati.
+    \item \textbf{Doppia unità logico-aritmetica} $\rightarrow$ presenza di un'ALU principale e di una secondaria, utilizzata quando l'unità centrale risulta occupata.
+    \item \textbf{Memoria integrata on-chip} $\rightarrow$ implementazione sul medesimo die per evitare i colli di bottiglia derivanti da accessi a bus esterni.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{immagini/architetture6}
+\end{figure}
+
+L'impiego di una doppia interfaccia di memoria comporta un incremento dei costi e del numero di pin fisici del circuito integrato. Per conciliare prestazioni e contenimento dei costi, la soluzione standard consiste nell'implementare internamente al processore una struttura Harvard (doppi bus e cache separate), interfacciandosi all'esterno verso la memoria con un unico bus condiviso.
+
+Nei sistemi attuali si riscontra un'integrazione di entrambi i modelli:
+\begin{itemize}
+    \item \textbf{Sistemi Von Neumann macroscopici} $\rightarrow$ processori per PC e server con architetture x86 e amd64 (Intel Core, AMD Ryzen), nonché processori per dispositivi mobili (ARM Cortex-A), caratterizzati da uno spazio di indirizzamento uniforme in cui codice e dati condividono la memoria principale.
+    \item \textbf{Sistemi Harvard dedicati} $\rightarrow$ DSP (come la famiglia Texas Instruments TMS320), impiegati per l'elaborazione intensiva di flussi audio, video e radar grazie all'elevato parallelismo interno, e microcontrollori ARM Cortex-M che eseguono il codice su memoria Flash gestendo contestualmente i dati in RAM.
+    \item \textbf{Ibridazione architetturale} $\rightarrow$ la maggior parte dei processori moderni adotta un modello Von Neumann su larga scala (spazio di indirizzamento uniforme per codice e dati) e un modello Harvard su piccola scala (core della CPU con percorsi di recupero indipendenti e cache $L_1$ separate per istruzioni e dati).
+\end{itemize}
+
+\section{Architetture CISC e RISC}
+L'organizzazione del set di istruzioni influisce direttamente sull'efficienza di calcolo, quantificata attraverso la relazione analitica:
+\[
+\frac{\text{time}}{\text{program}} = \left(\frac{\text{instructions}}{\text{program}}\right) \times \left(\frac{\text{cycles}}{\text{instruction}}\right) \times \left(\frac{\text{time}}{\text{cycle}}\right)
+\]
+L'efficienza del processore risulta inversamente proporzionale a tale valore: all'abbassarsi di $\text{time/program}$, minore è il tempo impiegato dalla CPU per terminare l'esecuzione del codice.
+
+Le architetture \textbf{CISC} (Complex Instruction Set Computing) puntano a ridurre il termine $\text{instructions/program}$, ovvero il numero totale di istruzioni necessarie per descrivere il programma.
+\begin{itemize}
+    \item \textbf{Caratteristiche} $\rightarrow$ istruzioni complesse a lunghezza variabile capaci di eseguire calcoli e manipolazioni dirette sulla memoria (ad esempio \texttt{MULT (0100), (0102)}).
+    \item \textbf{Vantaggi} $\rightarrow$ corrispondenza quasi 1:1 tra linguaggio ad alto livello e linguaggio macchina con codice assembler compatto; procedure di debug semplificate; risparmio storico sull'occupazione della memoria centrale quando questa presentava costi elevati (primi microprocessori Intel x86 e Motorola 680x0).
+    \item \textbf{Retrocompatibilità} $\rightarrow$ i processori general purpose della famiglia Intel 80x86 (da 8086 fino ai moderni Core i7/i9 con estensioni amd64) hanno accumulato nel tempo centinaia di istruzioni per preservare il funzionamento del software pregresso.
+    \item \textbf{Limitazioni} $\rightarrow$ elevata complessità di progettazione e costi di silicio per integrare circuiti di decodifica ampi; frequenze di clock limitate da accessi a memoria frequenti; tempi di esecuzione variabili per istruzione (lunghezze di istruzioni diverse) con conseguente difficoltà di predizione temporale; complessità nella realizzazione di pipeline hardware efficienti; minore efficienza energetica nei compiti elementari causata dall'infrastruttura di decodifica complessa.
+\end{itemize}
+
+Le architetture \textbf{RISC} (Reduced Instruction Set Computing) nascono dall'osservazione statistica che circa il 90\% del tempo di elaborazione coinvolge un ristretto insieme di istruzioni elementari.
+\begin{itemize}
+    \item \textbf{Semplificazione del set} $\rightarrow$ esecuzione in hardware esclusivamente delle istruzioni più frequenti; le operazioni complesse vengono decomposte via software dal compilatore in blocchi elementari, eliminando la necessità delle complesse ROM di decodifica hardware.
+    \item \textbf{Ciclo singolo} $\rightarrow$ le istruzioni sono a lunghezza fissa e progettate per essere completate in un solo ciclo di clock, semplificando la progettazione e la fluidità delle pipeline.
+    \item \textbf{Architettura Load/Store} $\rightarrow$ l'accesso alla memoria centrale è confinato unicamente a due comandi elementari: caricamento da memoria a registro (\texttt{LOAD}) e scrittura da registro a memoria (\texttt{STORE}). Le elaborazioni matematiche e logiche operano solo tra registri interni.
+    \item \textbf{Magazzino registri (Register File)} $\rightarrow$ presenza di un numero consistente di registri on-chip ad accesso rapido direttamente visibili al programmatore assembly e al compilatore, riducendo drasticamente il traffico verso la memoria lenta.
+\end{itemize}
+
+A titolo di confronto, un'operazione che su architettura CISC viene eseguita mediante una singola macro-istruzione in memoria:
+\[
+(0100) = (0100) \times (0102) \quad \longrightarrow \quad \texttt{MULT (0100), (0102)}
+\]
+su architettura RISC richiede una sequenza esplicita di operazioni con passaggio su registri interni:
+\begin{enumerate}
+    \item \texttt{LOAD A, (0100)} $\rightarrow$ caricamento dell'operando dalla memoria al registro $A$.
+    \item \texttt{LOAD B, (0102)} $\rightarrow$ caricamento dell'operando dalla memoria al registro $B$.
+    \item \texttt{PROD A, B, A} $\rightarrow$ esecuzione del prodotto nei registri.
+    \item \texttt{STORE (0100), A} $\rightarrow$ memorizzazione del risultato dal registro alla locazione di destinazione.
+\end{enumerate}
+
+
+\section{Architetture ARM Cortex-M}
+L'architettura ARM nasce nel 1983 da un progetto di Acorn Computers con l'obiettivo di realizzare un processore più efficiente ed economico rispetto alle soluzioni dell'epoca. Tale sviluppo ha portato alla definizione dell'architettura RISC (\textit{Reduced Instruction Set Computer}) denominata Acorn RISC Machine (ARM), caratterizzata da un set di istruzioni semplificato e ottimizzato. Nel 1987 viene introdotta sul mercato la prima piattaforma commerciale ARM Archimedes basata su processore ARM2 a 8~MHz. Nel 1990 Acorn Computers, Apple e VLSI Technology fondano la joint venture ARM Ltd per sviluppare e commercializzare l'architettura.
+
+Il modello di business di ARM si basa sulla concessione di licenze della proprietà intellettuale (IP core) a produttori terzi di semiconduttori (tra cui STMicroelectronics, NXP, Texas Instruments, Apple, Qualcomm), consentendo l'integrazione e la personalizzazione dei core all'interno di specifici System-on-Chip (SoC). L'elevata efficienza energetica e il ridotto consumo di potenza ne hanno determinato la diffusione nei dispositivi mobili e nei sistemi embedded.
+
+La famiglia di processori ARM Cortex si suddivide in tre profili principali:
+\begin{itemize}
+	\item \textbf{Cortex-A} $\rightarrow$ profili orientati alle alte prestazioni per sistemi operativi complessi (es. smartphone, tablet).
+	\item \textbf{Cortex-R} $\rightarrow$ profili destinati ad applicazioni real-time con requisiti deterministici e tolleranza ai guasti.
+	\item \textbf{Cortex-M} $\rightarrow$ profili a basso costo e a basso consumo ottimizzati per microcontrollori e applicazioni embedded.
+\end{itemize}
+
+All'interno della famiglia Cortex-M si collocano soluzioni con funzionalità estese di tipo \textit{Digital Signal Controller} (DSC), le quali integrano capacità di calcolo tipiche dei DSP (Digital Signal Processor) unitamente alle funzionalità di controllo standard dei microcontrollori (MCU).
+
+\subsection{Set di istruzioni Thumb e Thumb-2}
+
+Il set di istruzioni ARM nativo impiega istruzioni a lunghezza fissa a 32 bit. Per ottimizzare l'occupazione di memoria nei sistemi con vincoli di costo e spazio, è stato introdotto il set compresso Thumb, affiancato successivamente dall'estensione Thumb-2:
+\begin{itemize}
+	\item \textbf{Thumb} $\rightarrow$ codifica le istruzioni su formato compresso a 16 bit (spazio di indirizzamento dell'istruzione pari a $2^{16}$ combinazioni). In fase di fetch, le istruzioni a 16 bit vengono decompresse ed eseguite. Poiché il bus dati della memoria Flash lavora tipicamente a 32 bit, ogni accesso al bus consente di prelevare due istruzioni a 16 bit contemporaneamente. Ciò garantisce una riduzione di circa il 30\% dell'occupazione del codice a fronte di una perdita prestazionale limitata rispetto al codice ARM a 32 bit nativo (stimata in circa il 40\% di velocità in meno se confrontato puramente con ARM puro).
+	\item \textbf{Thumb-2 e Interworking} $\rightarrow$ meccanismo supportato dal compilatore che permette la combinazione dinamica e ottimale di istruzioni a 16 bit e a 32 bit, garantendo un compromesso ottimale tra densità di codice e prestazioni di calcolo senza richiedere cambi di stato espliciti della CPU.
+\end{itemize}
+
+\subsection{Struttura della pipeline}
+
+Il core Cortex-M4 impiega una pipeline a 3 stadi:
+\begin{enumerate}
+	\item \textbf{Fetch} $\rightarrow$ prelievo dell'istruzione dalla memoria.
+	\item \textbf{Decode} $\rightarrow$ decodifica del codice operativo e identificazione degli operandi.
+	\item \textbf{Execute} $\rightarrow$ esecuzione dell'operazione nell'ALU o accesso ai registri/memoria.
+\end{enumerate}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{immagini/architetture9}
+\end{figure}
+
+La pipeline consente l'elaborazione concorrente di più istruzioni: mentre un'istruzione si trova nella fase di esecuzione, la successiva viene decodificata e la terza viene prelevata.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{immagini/architetture7}
+\end{figure}
+\begin{itemize}
+	\item \textbf{Latenza iniziale} $\rightarrow$ 3 cicli di clock necessari per riempire la pipeline con la prima istruzione.
+	\item \textbf{Throughput a regime} $\rightarrow$ 1 istruzione (execute) per ciclo di clock in condizioni ottimali di flusso sequenziale.
+	\item \textbf{Branch prediction e Prefetch} $\rightarrow$ in presenza di istruzioni di salto condizionale (es. \texttt{if}), il normale flusso sequenziale verrebbe interrotto, provocando lo svuotamento forzato (\textit{flush}) della pipeline con conseguente penalità prestazionale. Il Cortex-M4 implementa meccanismi hardware di predizione (\textit{branch prediction}) e un buffer di \textit{prefetch} in cui viene caricato l'indirizzo della prossima istruzione del ramo più probabile, minimizzando i cicli di stallo.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\linewidth]{immagini/architetture8}
+	\end{figure}
+\end{itemize}
+
+A titolo comparativo, il core ad alte prestazioni Cortex-M7 adotta un'architettura superscalare con pipeline a 6 stadi di tipo \textit{dual-issue}, in grado di elaborare due istruzioni in parallelo per ciclo di clock in specifiche condizioni:
+\begin{itemize}
+	\item Presenza di 2 ALU distinte [una principale abilitata a operazioni SIMD (Single Instruction - Multiple Data) e una secondaria meno performante], 2 unità Load/Store, una pipeline MAC (Multiply-ACcumulate) singola capace di completare una moltiplicazione e accumulazione per ciclo di clock, una FPU singola e una singola unità di branch.
+	\item Unità BTAC (\textit{Branch Target Address Cache}) per la predizione del salto a singolo ciclo di clock. L'unità di branch non è sdoppiata in quanto il verificarsi del salto invalida il parallelismo di pipeline.
+	\item La complessità della schedulazione delle istruzioni e dell'ottimizzazione del codice viene gestita direttamente dal compilatore.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture10}
+\end{figure}
+
+\subsection{Organizzazione della memoria}
+Il Cortex-M definisce una mappa di memoria standardizzata e uniforme con spazio di indirizzamento lineare continuo a 32 bit, pari a 4~GB. 
+
+Tutti i blocchi logici (memoria SRAM, memoria codice Flash, registri delle periferiche, memoria esterna e registri interni di controllo del core) sono collocati a indirizzi fissi e predefiniti, garantendo la portabilità diretta del codice tra microcontrollori differenti basati su core Cortex.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture11}
+\end{figure}
+
+\subsubsection{Accessi disallineati in memoria}
+A differenza delle architetture ARM meno recenti, che imponevano il vincolo hardware di allineamento e delegavano l'accesso disallineato a onerose routine software (con conseguente spreco di locazioni di memoria in caso di dati su formati a 16 o 32 bit), il Cortex-M supporta nativamente a livello hardware l'indirizzamento di variabili disallineate per dati di tipo word (32 bit), half-word (16 bit) e byte (8 bit). Tale supporto garantisce un utilizzo compatto ed efficiente dello spazio dati in SRAM.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture12}
+\end{figure}
+
+\subsubsection{Bit-banding}
+Nei processori convenzionali l'accesso alla memoria avviene per multipli di byte; la modifica di un singolo bit all'interno di un registro di periferica o di una variabile in RAM richiede una sequenza di istruzioni di mascheramento   (AND, OR e XOR) dei bit non di interesse.
+
+La tecnologia \textit{bit-banding} risolve tale problematica fornendo una mappatura hardware alternativa:
+\begin{itemize}
+	\item \textbf{Bit-band region} $\rightarrow$ regione reale di memoria da 1~MB situata nello spazio della SRAM o nello spazio delle periferiche.
+	\item \textbf{Bit-band alias region} $\rightarrow$ regione di memoria associata da 32~MB in cui ogni singolo bit della regione reale viene mappato a un indirizzo univoco di una word completa (32 bit).
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture13}
+\end{figure}
+Effettuando un'operazione di lettura o scrittura su un indirizzo word dell'alias region, la matrice di bus e la logica interna di indirizzamento eseguono in modo automatico l'accesso atomico al singolo bit corrispondente nella memoria reale.
+
+
+\subsection{Bus del Cortex}
+Il core adotta un'architettura di tipo Harvard separando i percorsi di traffico di codice e dati:
+\begin{itemize}
+	\item \textbf{ICode bus} $\rightarrow$ bus dedicato al prelievo (\textit{fetch}) delle istruzioni dalla flash.
+	\item \textbf{DCode bus} $\rightarrow$ bus dedicato al caricamento e memorizzazione dei dati in flash.
+	\item \textbf{System bus} $\rightarrow$ bus impiegato per l'accesso alla SRAM interna e alle periferiche.
+	\item \textbf{Private Peripheral Bus (PPB)} $\rightarrow$ bus riservato al controllo delle unità interne (come il sistema di debug hardware).
+\end{itemize}
+
+\subsubsection{Matrice di bus}
+A differenza delle architetture a bus singolo condiviso (dove accessi simultanei di CPU e DMA generano attese forzate), la \textit{Bus Matrix} realizza una rete di interconnessione a percorsi multipli paralleli tra più master (core CPU, canali DMA) e più slave (Flash, SRAM, periferiche). Qualora due bus master tentino l'accesso alla medesima risorsa slave contemporaneamente, interviene un circuito arbitro hardware che gestisce il conflitto assegnando l'accesso prioritario al master con livello di priorità maggiore.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture15}
+\end{figure}
+
+\subsubsection{ART Accelerator}
+Poiché le memorie non volatili Flash presentano velocità di lettura inferiori alla frequenza di picco della CPU, l'esecuzione a piena frequenza richiederebbe normalmente l'inserimento di stati di attesa (\textit{wait states}). L'acceleratore hardware ART (Adaptive Real-Time) elimina tale collo di bottiglia integrando una cache formata da:
+\begin{itemize}
+	\item 64 blocchi da 128 bit per il prefetch e il caching delle istruzioni.
+	\item 8 blocchi da 128 bit per i dati costanti in memoria non volatile.
+\end{itemize}
+Tale configurazione consente al processore di operare alla frequenza massima senza wait state in condizioni di esecuzione ordinaria.
+
+\subsection{Timer di sistema (SysTick)}
+All'interno del core Cortex-M è integrato il \textit{System Timer} (SysTick), un timer down-counter a 24 bit a ricarica automatica (\textit{auto-reload}) dedicato primariamente a generare tick periodici per sistemi operativi real-time o basi dei tempi deterministiche. All'azzeramento del conteggio il modulo genera un'interruzione verso il core.
+
+Il SysTick è controllato da tre registri dedicati:
+\begin{itemize}
+	\item \textbf{Control \& Status Register} $\rightarrow$ abilita il contatore e l'interruzione associata, e seleziona la sorgente di clock (frequenza CPU nominale oppure frequenza scalata a $1/8$ della CPU).
+	\item \textbf{Reload Value Register} $\rightarrow$ imposta il valore iniziale a 24 bit da cui riparte il decremento.
+	\item \textbf{Current Value Register} $\rightarrow$ contiene il valore istantaneo corrente del contatore.
+\end{itemize}
+
+\subsection{Controllore delle interruzioni (NVIC)}
+Il \textit{Nested Vectored Interrupt Controller} (NVIC) è l'unità integrata a livello hardware nel core Cortex-M deputata alla gestione vettorizzata e gerarchica delle interruzioni.
+
+L'NVIC gestisce fino a 240 linee di interrupt provenienti dalle periferiche esterne (\texttt{INTISR[239:0]}), a cui si aggiungono 15 eccezioni di sistema riservate alla gestione interna del core (oltre all'ingresso dedicato per l'interrupt non mascherabile, \texttt{INTNMI}). 
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{immagini/architetture17}
+\end{figure}
+
+Il \textbf{salvataggio del contesto} (copia automatica dei registri della CPU sullo stack $\rightarrow$ \texttt{PUSH}) e il relativo ripristino (\texttt{POP}) avvengono interamente a livello hardware in un tempo deterministico di 12 cicli di clock ciascuno.
+
+Per minimizzare la latenza di risposta e l'overhead dovuto al cambio di contesto, l'NVIC implementa tre meccanismi:
+
+\begin{enumerate}
+	\item \textbf{Nidificazione deterministica} $\rightarrow$ se durante l'esecuzione di una ISR sopraggiunge una richiesta (IRQ) a priorità più elevata, l'NVIC sospende la routine corrente, salva il contesto e avvia immediatamente la ISR prioritaria. Al termine di quest'ultima, riprende l'esecuzione della routine interrotta.
+	
+	\item \textbf{Tail Chaining} $\rightarrow$ si verifica quando due interrupt sono contemporaneamente pendenti oppure quando, durante l'esecuzione di una ISR a priorità alta (IRQ1), sopraggiunge una richiesta a priorità inferiore (IRQ2). Al termine di ISR1, l'NVIC evita di eseguire il ripristino dei registri dallo stack (\texttt{POP}) seguito immediatamente da un nuovo salvataggio (\texttt{PUSH}) per ISR2. Il passaggio diretto tra le due routine richiede così solo 6 cicli di clock, riducendo la latenza complessiva.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\linewidth]{immagini/architetture16}
+	\end{figure}
+	
+	\item \textbf{Late Arrival (Arrivo tardivo)} $\rightarrow$ si verifica quando un interrupt a priorità inferiore (IRQ2) attiva la procedura di salvataggio del contesto (\texttt{PUSH}), ma prima che i 12 cicli siano completati sopraggiunge un interrupt a priorità più alta (IRQ1). Poiché l'operazione di \texttt{PUSH} sullo stack è identica per entrambe le routine, l'NVIC la porta a termine senza interruzioni, ma al termine dei 12 cicli carica il vettore ed esegue per prima la routine a priorità maggiore (ISR 1), accodando poi ISR 2 tramite \textit{Tail Chaining} (in 6 cicli).
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\linewidth]{immagini/architetture18}
+	\end{figure}	
+\end{enumerate}
+
+\subsection{DMA}
+Il modulo DMA (\textit{Direct Memory Access}) permette il trasferimento autonomo dei dati tra blocchi di memoria e periferiche senza impegnare i registri e i cicli di calcolo della CPU.
+
+Il controllore implementa 7 canali configurabili indipendenti e le modalità di trasferimento supportate sono:
+\begin{itemize}
+	\item \textbf{Da memoria a memoria} $\rightarrow$ ottimizzata per trasferimenti rapidi di blocchi dati (rispetto a farlo in software con \texttt{memcopy} abbiamo la metà degli accessi in memoria). 
+	\item \textbf{Da periferica a memoria}.
+	\item \textbf{Da memoria a periferica}.
+	\item \textbf{Da periferica a periferica} $\rightarrow$ il trasferimento è coordinato dalla periferica master del flusso.
+\end{itemize}
+Altre caratteristiche che presenta il DMA sono un'ottimizzazione mirata a trasferimenti frequenti di blocchi di dati brevi e funzionamento concorrente e non bloccante tra DMA e CPU.
+
+La sequenza di trasferimento dei dati si articola in 4 fasi:
+\begin{enumerate}
+	\item Campionamento e gestione della richiesta.
+	\item Calcolo dell'indirizzo sorgente e destinazione.
+	\item Accesso al bus (fase concorrente regolata dall'arbitro del bus).
+	\item Conferma del completamento del trasferimento.
+\end{enumerate}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture19}
+\end{figure}
+
+La risoluzione dei conflitti sulle risorse segue una politica di arbitraggio a priorità:
+\begin{itemize}
+	\item Viene servita con precedenza la richiesta associata al canale configurato con priorità hardware o software più alta.
+	\item Nel caso di due periferiche con stessa priorità 
+	verrà servita per prima quella con il numero di 
+	canale più basso.
+\end{itemize}
+
+È possibile implementare una pipeline ma i primi 5 cicli di clock (in questo caso specifico) non possono sovrapporsi perché i due canali non devono accedere al bus contemporaneamente:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture20}
+\end{figure}
+
+\subsection{Periferiche integrate}
+Il set di periferiche hardware integrate si suddivide in due categorie:
+\begin{itemize}
+	\item \textbf{Periferiche General Purpose} $\rightarrow$ porte di I/O programmabili (GPIO), linee di interrupt esterno (EXTI), convertitori analogico-digitali (ADC), timer general purpose ed avanzati e orologio in tempo reale (RTC).
+	\item \textbf{Periferiche di comunicazione} $\rightarrow$ interfacce seriali SPI, I2C, USART, USB e bus CAN.
+\end{itemize}
+Tutte le periferiche principali dispongono di canali dedicati per l'interfacciamento con l'unità DMA.
+
+\subsection{Convertitore analogico-digitale (ADC)}
+
+L'architettura STM32 include convertitori analogico-digitali SAR (\textit{Successive Approximation Register}) indipendenti integrati sul die. A causa del rumore elettromagnetico generato dalla commutazione digitale dei circuiti interni del chip, la precisione intrinseca di tali convertitori è soggetta a interferenze; in applicazioni metrologiche critiche con requisiti di precisione elevata si predilige l'impiego di convertitori esterni dedicati.
+
+Le caratteristiche funzionali comprendono:
+\begin{itemize}
+	\item Fino a 1--2 o più moduli SAR indipendenti (con risoluzione nativa di 12 bit, estendibile a 16 bit tramite tecniche di sovracampionamento).
+	\item Frequenza di campionamento fino a 4MHz.
+	\item Alimentazione dedicata e separata dal dominio digitale ($V_{DDA}$ compresa tra 2.4~V e 3.6~V) con tensione di riferimento collegata internamente all'alimentazione o tramite pin dedicato $V_{REF+}$.
+	\item Fino a 18 canali multiplexati (16 canali connessi a pin esterni e 2 canali collegati a sensori interni, specificamente il sensore di temperatura del silicio e il riferimento di tensione interno).
+	\item Tempo di campionamento programmabile individualmente per ciascun canale su 8 intervalli discreti (da 1.5 a 239.5 cicli di clock ADC).
+\end{itemize}
+
+I canali di conversione sono organizzati in due gruppi funzionali distinti:
+\begin{itemize}
+	\item \textbf{Regular Group} $\rightarrow$ consente la scansione sequenziale di un insieme fino a 16 canali. L'avvio della sequenza può avvenire via comando software o tramite trigger hardware esterno (es. uscite timer o linee EXTI). Può funzionare in modalità continua (\textit{continuous}) o discontinua (\textit{discontinuous}). Il dato convertito a 12 bit viene salvato in un unico registro a 16 bit (con allineamento selezionabile a destra o a sinistra); l'acquisizione di canali multipli richiede un canale DMA dedicato per scaricare il registro in SRAM prima che il dato successivo lo sovrascriva.
+	\item \textbf{Injected Group} $\rightarrow$ gruppo prioritario formato da un massimo di 4 canali. Quando scatta l'evento di trigger (software o evento hardware), la conversione del gruppo regular in corso viene temporaneamente sospesa; viene eseguita l'intera sequenza del gruppo injected prioritario e, al termine, riprende la conversione del gruppo regular. Ciascuno dei 4 canali dispone di un registro dei risultati dedicato e di un registro di offset per la compensazione automatica del punto di zero.
+\end{itemize}
+
+\subsubsection{Analog Watchdog}
+Il modulo \textit{Analog Watchdog} monitora in modo continuo uno o più canali analogici (sia del gruppo regular che injected) confrontando la tensione convertita con due soglie programmabili. Qualora la tensione esca dal range definito, il modulo solleva un'interruzione verso la CPU; può essere configurato anche come rilevatore di passaggio per lo zero (\textit{zero crossing detector}).
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/architetture21}
+\end{figure}
+
+\subsubsection{Dual conversion modes}
+Nei dispositivi dotati di almeno due convertitori (ADC1 configurato come Master e ADC2 configurato come Slave), sono disponibili modalità operative combinate:
+\begin{itemize}
+	\item \textbf{Simultaneous Regular} $\rightarrow$ ADC1 e ADC2 campionano due canali distinti nello stesso identico istante di clock. Risulta impiegato per misure di potenza istantanea in cui è necessario campionare simultaneamente tensione e corrente.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\linewidth]{immagini/architetture22}
+	\end{figure}
+	
+	\item \textbf{Fast Interleaved} $\rightarrow$ entrambi gli ADC campionano lo stesso identico canale di ingresso analogico, operando con un clock sfalsato. Il secondo ADC inizia il campionamento a metà del ciclo del primo (sfalsamento tipico di circa 7 cicli di clock ADC in funzione della risoluzione e del modello), raddoppiando la frequenza di campionamento effettiva del segnale.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.5\linewidth]{immagini/architetture23}
+	\end{figure}
+	
+	\item \textbf{Slow Interleaved} $\rightarrow$ modalità interlacciata utilizzata nei casi di segnali con elevata impedenza di uscita ed elevato contenuto armonico in frequenza. A causa dell'elevata impedenza, il condensatore del circuito di \textit{sample and hold} richiede un tempo di campionamento prolungato per portarsi a regime (ad esempio 28 cicli di clock). L'impiego di un singolo convertitore limiterebbe la frequenza di campionamento al di sotto della soglia richiesta dal criterio di Nyquist; alternando ADC1 e ADC2 sfalsati nel tempo (ad esempio con campionamento a intervalli di 14 cicli ciascuno), si rispetta il tempo di stabilizzazione dell'ingresso duplicando la frequenza di campionamento complessiva.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.3\linewidth]{immagini/architetture24}
+	\end{figure}
+	
+	\item \textbf{Alternate Trigger} $\rightarrow$ attivazione alternata di canali injected su trigger distinti in modalità discontinua.
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\linewidth]{immagini/architetture25}
+	\end{figure}
+\end{itemize}
