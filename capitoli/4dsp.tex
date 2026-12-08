@@ -1,0 +1,152 @@
+\chapter{Architettura DSP}
+
+I DSP (Digital Signal Processor) sono CPU progettate appositamente per eseguire calcoli, in particolare somme e prodotti, e per elaborare segnali in tempo reale. Grazie a un'architettura e a un set di istruzioni dedicati, offrono prestazioni superiori ai processori general-purpose nelle applicazioni di elaborazione dei segnali.
+
+\section{Confronto tra GPP e DSP}
+
+{
+	\renewcommand{\arraystretch}{1.5}
+	\begin{tabular}{p{0.25\textwidth}|p{0.33\textwidth}|p{0.33\textwidth}}
+		\textbf{Caratteristica} & \textbf{GPP} & \textbf{DSP} \\
+		\hline
+		Scopo primario & Elaborazione general-purpose & Elaborazione di segnali \\
+		Set di istruzioni & Istruzioni generiche & Istruzioni specializzate per l'elaborazione di segnali \\
+		Architettura di memoria & Von Neumann & Harvard modificata \\
+		Elaborazione parallela & Limitata & Estesa \\
+		Consumo di potenza & Elevato per compiti complessi & Ridotto per l'elaborazione di segnali \\
+	\end{tabular}
+}
+
+I dsp si utilizzano quando è importante:
+\begin{itemize}
+\item ridurre il costo;
+\item ridurre le dimensioni;
+\item ridurre il consumo di potenza;
+\item elaborare in real-time i segnali.
+\end{itemize}
+
+I GPP (General-Purpose Processors) si utilizzano quando occorrono grandi quantità di memoria e sistemi operativi complessi.
+
+I microcontrollori si utilizzano quando occorrono semplici elaborazioni, integrazione delle periferiche e controllo in tempo reale.
+
+\section{Architettura della memoria e dei bus}
+
+I calcolatori degli anni '40 adottavano l'architettura Harvard, con memorie separate per programma e dati (Mark I--IV), cui ha fatto seguito l'architettura Von Neumann, in cui non esiste differenza intrinseca fra programma e dati. Il problema della Von Neumann è che il calcolatore non può accedere contemporaneamente a istruzione e dati; per aumentare le prestazioni si è quindi tornati all'architettura Harvard.
+
+In particolare, i DSP adottano:
+\begin{itemize}
+\item memorie e bus separati per programma e dati;
+\item eventualmente, un bus separato per il DMA.
+\end{itemize}
+
+\section{Filtraggio digitale (FIR e IIR)}
+
+Spesso un dsp viene usato per effettuare un filtraggio lineare. 
+
+L'integrale di convoluzione diventa una sommatoria:
+\[ y[n] = \sum_{i} h[i] \, x[n - i] \]
+
+\begin{itemize}
+\item se la sommatoria ha un numero finito di campioni $\rightarrow$ FIR (Finite Impulse Response);
+\item altrimenti $\rightarrow$ IIR (Infinite Impulse Response), realizzabile comunque con due sommatorie finite:
+
+\[ y[n] = \sum_{i} b[i] \, x[n - i] + \sum_{i} a[i] \, y[n - i] \]
+\end{itemize}
+
+\section{Caratteristiche distintive dei DSP}
+Un'operazione molto comune nel DSP è $A = B \cdot C + D$. Rispetto a un processore GPP, il dsp si distingue per:
+\begin{itemize}
+\item \textbf{Moltiplicatore hardware} $\rightarrow$ introdotto nei dsp negli anni '70; esegue l'istruzione MAC (Multiply and ACcumulate) in un solo ciclo di clock.
+\item \textbf{Ciclo MAC in loop} $\rightarrow$ l'istruzione MAC è spesso inserita in un loop, ad esempio nell'implementazione di un filtro FIR.
+\item \textbf{Generazione degli indirizzi in hardware} $\rightarrow$ zero overhead loop con autoincremento e indirizzamento circolare.
+\item \textbf{Saturazione hardware del registro di accumulazione} $\rightarrow$ non riparte da zero in automatico.
+\item \textbf{Istruzioni per la divisione}.
+\item \textbf{Bit reversal} per la FFT.
+\end{itemize}
+
+Per una moltiplicazione 4 bit senza segno, l'esecuzione in hardware richiede un solo ciclo, mentre l'implementazione in microcodice distribuisce l'operazione su più cicli. I dsp sono ottimizzati per eseguire moltiplicazione e addizione in hardware in un singolo ciclo di clock.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/dsp1}
+\end{figure}
+
+Dal momento che che i dati da elaborare sono spesso a 16 o 8 bit (audio, immagini), una ALU a 32 bit può essere spezzata in due unità da 16 bit o in quattro unità da 8 bit, in modo da eseguire due o quattro operazioni in parallelo (ALU splittabili). Possono inoltre operare in parallelo più ALU. Spesso si adottano formati fixed point, a 16 bit, per ridurre costi e consumi.
+
+Esistono versioni ottimizzate dei dsp:
+\begin{itemize}
+\item in termini di costi, per applicazioni consumer;
+\item in termini di potenza, per oggetti portatili;
+\item per specifiche applicazioni, ad esempio il controllo di motori elettrici.
+\end{itemize}
+
+\section{Algoritmi tipici e somma di prodotti (SOP)}
+
+La maggior parte degli algoritmi DSP si basa sul calcolo della somma di prodotti (SOP, Sum of Products), il cui funzionamento è schematizzato per i principali algoritmi in figura:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{immagini/dsp2}
+\end{figure}
+
+Matematicamente, la SOP ha la forma:
+\[ \text{SOP} = a_1 x_1 + a_2 x_2 + \dots + a_N x_N \]
+
+Il suo calcolo si articola in tre fasi:
+\begin{enumerate}
+	\item moltiplicazione dei coefficienti per i campioni del segnale;
+	\item accumulo dei prodotti ottenuti in un registro dedicato;
+	\item ripetizione dei passaggi precedenti per tutti gli $N$ termini della somma.
+\end{enumerate}
+
+\subsection{Struttura MAC (Multiply-Accumulate)}
+
+A livello hardware, la SOP viene implementata tramite l'istruzione base dei DSP, chiamata MAC (Multiply-Accumulate):
+\[ C = A \times B + C \]
+
+Questa operazione corrisponde al calcolo della convoluzione discreta:
+\[ y[n] = \sum_{k = 0}^{M-1} h[k] \, x[n - k] \]
+
+L'ottimizzazione dedicata in hardware di questa operazione permette di ridurre drasticamente i tempi di esecuzione dell'elaborazione complessiva.
+
+\section{Fixed-point e floating-point}
+
+Un processore floating-point è richiesto quando serve:
+\begin{itemize}
+\item elevata precisione;
+\item ampio range dinamico;
+\item elevato rapporto segnale/rumore.
+\end{itemize}
+
+Le limitazioni dei dsp floating-point sono:
+\begin{itemize}
+\item elevato consumo di potenza;
+\item minore velocità;
+\item costo e area maggiori.
+\end{itemize}
+
+Per realizzare filtri digitali non è di norma conveniente utilizzare il calcolo in virgola mobile, poiché i coefficienti possono essere efficacemente rappresentati con numeri interi.
+
+\section{Parametri per la scelta di un DSP}
+
+\begin{tabular}{l|l|l}
+Parametro & TMS320C6211 (@150 MHz) & TMS320C6711 (@150 MHz) \\
+\hline
+Formato aritmetico & 32-bit & 32-bit \\
+Virgola mobile estesa & N/A & 64-bit \\
+Aritmetica estesa & 40-bit & 40-bit \\
+Prestazioni di picco & 1200 MIPS & 1200 MFLOPS (64-bit) \\
+Registri & 32 & 32 \\
+Cache L1 programma & 32K & 32K \\
+Cache L1 dati & 32K & 32K \\
+Cache L2 & 512K & 512K \\
+Moltiplicatori hardware & 2 (16 x 16-bit) con 32-bit & 2 (32 x 32-bit) \\
+Porte seriali (bandwidth I/O) & 2 x 75 Mbps & 2 x 75 Mbps \\
+Canali DMA & 16 & 16 \\
+Supporto multiprocessore & Non intrinseco & Non intrinseco \\
+Gestione dell'alimentazione & Sì & Sì \\
+Timer integrati & 2 x 32-bit & 2 x 32-bit \\
+Costo & US\$ 21.54 & US\$ 21.54 \\
+Package & 256 Pin BGA & 256 Pin BGA \\
+Interfaccia memoria esterna & Sì & Sì \\
+JTAG & Sì & Sì \\
+Alimentazione & 3.3V I/O, 1.8V Core & 3.3V I/O, 1.8V Core \\
+\end{tabular}
