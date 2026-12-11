@@ -1,0 +1,443 @@
+\chapter{Smart meter e infrastrutture di misura}
+
+Nell'ambito delle smart grid è necessaria la presenza di infrastrutture di misura pervasive, caratterizzate da sensori avanzati, dispositivi di acquisizione e comunicazione dati, infrastrutture informatiche efficienti e algoritmi di misura innovativi.
+
+Le sfide di una infrastruttura di metering avanzata sono le seguenti:
+\begin{itemize}
+    \item Misure accurate, sincronizzate ed in Real-time di $V$, $I$, $P$, $E$, e $PQ$ $\rightarrow$ grandezze elettriche da monitorare con elevata precisione e temporizzazione.
+    \item Disponibilità delle misure dal nodo di misura al system operator $\rightarrow$ reperibilità dei dati lungo l'intera catena di misura.
+    \item Elevata affidabilità del risultato di misura nei singoli nodi $\rightarrow$ robustezza delle misurazioni in ogni punto della rete.
+    \item Interoperabilità tra operatori differenti (compatibilità) $\rightarrow$ capacità di far collaborare sistemi di gestori differenti.
+\end{itemize}
+
+Si definiscono i seguenti concetti:
+\begin{itemize}
+    \item Smart grid $\rightarrow$ rete intelligente.
+    \item Grid following / forming $\rightarrow$ algoritmi di controllo degli inverter.
+\end{itemize}
+
+Alcune caratteristiche desiderabili sono:
+\begin{itemize}
+    \item Tutti i misuratori connessi a tutte le reti di controllo alla stessa maniera.
+    \item Autoidentificazione, autoconfigurazione, autocalibrazione $\rightarrow$ gli stessi campioni e le stesse procedure per la calibrazione di tutti i meter.
+    \item Intercambiabilità dei misuratori tra differenti costruttori.
+    \item Intercambiabilità della rete di controllo per misuratori installati.
+    \item Visualizzazione in locale per educare alla efficienza energetica.
+\end{itemize}
+
+Ad oggi il mercato dei misuratori è molto diversificato e nessuno standard universale si è ancora fatto largo nel mercato, le caratteristiche sopra elencate non sono dunque state del tutto raggiunte. Per l'utente finale, la configurazione e la calibrazione diventa un problema.
+
+\section{Smart meter}
+La soluzione al problema della compatibilità e della diversificazione del mercato sono gli Smart Meter (SM), ovvero misuratori con a bordo una unità di elaborazione ed immagazzinamento dati. Sono un particolare tipo di sistema embedded. Sostituiscono i tradizionali contatori meccanici per la misurazione di consumi di energia elettrica, gas o acqua.
+
+Le principali caratteristiche degli smart meter sono:
+\begin{itemize}
+    \item Organizzazione del dato grezzo $\rightarrow$ capacità di strutturare il dato grezzo con gli elementi che lo rendono intelligibile (inserimento di \textit{metadati} che forniscono informazioni aggiuntive come data, ora ecc...).
+    \item Unità di comunicazione $\rightarrow$ provvede alla trasmissione dell'informazione ad un sistema di controllo centralizzato. La comunicazione è bidirezionale: possono sia ricevere comandi dal gestore della rete sia inviare dati sul consumo in tempo reale.
+    \item Organizzazione in rete o infrastruttura di misura $\rightarrow$ consentono l'interazione col carico tramite AMI (Advanced Metering Infrastructure).
+\end{itemize}
+
+I vantaggi rispetto ai contatori tradizionali sono:
+\begin{itemize}
+    \item Maggiore precisione $\rightarrow$ grazie a sensori più precisi e all'elaborazione digitale dei dati.
+    \item Funzionalità avanzate $\rightarrow$ rilevamento di eventuali anomalie nella rete e invio di avvisi; possono essere utilizzati per implementare tariffe dinamiche.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{immagini/smart_meter1}
+\end{figure}
+
+\subsection{Protocolli di comunicazione}
+
+Due esempi di protocolli di comunicazione sono SunSpec e OpenADR (Open Automated Demand Response).
+
+L'OpenADR presenta le seguenti caratteristiche:
+\begin{itemize}
+    \item Ricezione di segnali di prezzo $\rightarrow$ l'utility invia un segnale che comunica il prezzo futuro dell'energia, il dispositivo compatibile con OpenADR riceve il messaggio e abbassa i consumi o scarica le batterie.
+    \item Gestione degli eventi di picco $\rightarrow$ supporta segnali di emergenza per ridurre il carico durante i picchi critici della rete per evitare blackout.
+    \item Feedback di partecipazione $\rightarrow$ il dispositivo può rispondere confermando se accetta o meno di partecipare all'evento di riduzione del carico (Opt-in / Opt-out).
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.55\linewidth]{immagini/smart_meter2}
+\end{figure}
+
+\subsection{Gestione dell'energia e dei carichi}
+\subsubsection{Demand-side management (DSM)}
+Si intende letteralmente la gestione dei carichi per ridurre il consumo e ottimizzare i costi, dal lato del consumatore. Esempi di applicazione sono l'attivazione delle utility di giorno quando il fotovoltaico produce, oppure l'approfittare delle tariffe convenienti nei momenti di bassa domanda.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.55\linewidth]{immagini/smart_meter3}
+\end{figure}
+
+\subsubsection{Demand response (DR)}
+Il DR è un meccanismo che permette ai gestori di rete elettrica di influenzare il consumo di energia elettrica, sia industriale che domestico, durante le fasi di alta domanda o bassa disponibilità.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.55\linewidth]{immagini/smart_meter4}
+\end{figure}
+
+\section{Smart sensors}
+I sensori intelligenti sono dispositivi di misura elettronici in grado di raccogliere informazioni dall'ambiente, elaborarle e inviarle in formato digitale per essere analizzate. Permettono analisi molto più approfondite rispetto ai sensori tradizionali. Sono un particolare tipo di sistema embedded.
+
+Si distingue tra sensore e misuratore:
+\begin{itemize}
+    \item Misuratore $\rightarrow$ elabora propriamente la misura.
+    \item Sensore $\rightarrow$ fornisce solo il segnale elettrico da implementare.
+\end{itemize}
+Lo smart sensor potrebbe contenere entrambi.
+
+I sensori possono avere due tipi di uscite:
+\begin{itemize}
+    \item Analogica $\rightarrow$ segnale di uscita analogico, debole e sensibile a rumore e disturbi. Il sensore è passivo: misura e basta.
+    \item Digitale $\rightarrow$ uscita digitale, meno sensibile a rumore e distanze, evoluta verso smart sensor con interfacce Web e IoT.
+\end{itemize}
+
+L'evoluzione dei sensori si articola nelle seguenti fasi:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/smart_meter5}
+\end{figure}
+\begin{enumerate}
+    \item Il segnale di uscita è analogico, debole e sensibile a rumore e disturbi. Il sensore è passivo.
+    \item Il sensore include anche la parte analogica di condizionamento (amplificazione, filtraggio). L'uscita è ancora analogica, ma più robusta.
+    \item L'uscita diventa digitale, meno sensibile a rumore e distanze. Sia la conversione del segnale analogico in ingresso all'ADC sia la lettura del dato digitale in uscita dall'ADC sono scanditi dal clock dello stesso (frequenza di campionamento), ciò è molto scomodo.
+    \item La comunicazione avviene attraverso digitale tramite un'interfaccia evoluta, l'ADC è libero di campionare alla frequenza di campionamento desiderata mentre il dato viene memorizzato in un buffer, l'accesso al dato bufferizzato dall'esterno può avvenire in tutta tranquillità. Il controller esterno riceve dati già elaborati.
+    \item Il sensore è completamente autonomo (smart sensor propriamente detto), il sistema esterno è solo un supervisore. Il sensore misura, elabora, prende decisioni e comunica con l'esterno.
+\end{enumerate}
+
+Altre caratteristiche degli smart sensori sono:
+\begin{itemize}
+    \item Facilità di integrazione in ogni ambiente di applicazione connesso a una rete.
+    \item Auto-identificazione del trasduttore al sistema $\rightarrow$ informazioni chiave in un formato standard, connesse fisicamente al trasduttore, all'accensione o su richiesta.
+    \item Facilità nell'implementazione e aggiornamenti di sistemi di misura e controllo connessi alla rete.
+    \item Automazione della diagnostica, della configurazione del sistema e delle procedure di identificazione in un ambiente multivendor.
+\end{itemize}
+
+\subsection{Standard IEEE 1451}
+Lo Standard 1451 (questi standard non si sono diffusi) è una famiglia di standard elaborata dall'Institute of Electrical and Electronics Engineers (IEEE). Definisce le caratteristiche e le modalità di accesso in rete di trasduttori differenti, per mezzo di un insieme di procedure e comandi standardizzati. Questa famiglia di standard definisce un'architettura di base della rete, che consente di modificarne la configurazione in modalità plug \& play.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{immagini/smart_meter6}
+\end{figure}
+
+Si definiscono:
+\begin{itemize}
+    \item TEDS (transducer electronics data sheet) $\rightarrow$ il datasheet è all'interno del sistema stesso, non va scaricato a parte.
+    \item Current loop $\rightarrow$ sensori che funzionano in corrente, il vantaggio è che quando si stacca la corrente il sensore non funziona più e quindi ce ne accorgiamo subito. Alimentando positivo si alimenta il trasduttore, alimentando negativo si alimenta la parte digitale.
+\end{itemize}
+
+% [INSERIRE FIGURA: Architettura IEEE 1451 con TEDS e current loop]
+\section{Reti di comunicazione}
+
+Le reti di comunicazione consentono la condivisione delle informazioni e delle risorse indipendentemente dalla collocazione fisica dei dispositivi. Rappresentano l'insieme di hardware e software che consentono il trasferimento di informazione. Si distinguono due macrocategorie:
+\begin{itemize}
+    \item Cablate (Wired).
+    \item Wireless.
+\end{itemize}
+
+Vantaggi delle reti di comunicazione:
+\begin{itemize}
+    \item Alta affidabilità $\rightarrow$ anche se uno dei dispositivi si spegne, il resto del sistema continua a funzionare perché è decentralizzato/distribuito.
+    \item Risparmio.
+    \item Gradualità della crescita $\rightarrow$ installato un nodo per volta.
+\end{itemize}
+
+\newpage
+Nella seguente immagine sono riportati alcuni degli standard di comunicazione:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/smart_meter7}
+\end{figure}
+
+\subsection{Reti di comunicazione cablate}
+
+I collegamenti più diffusi sono in fili di rame che si dividono in:
+\begin{itemize}
+    \item Cavo coassiale.
+    \item Doppino telefonico (UTP).
+    \item Doppino telefonico schermato (STP/FTP).
+\end{itemize}
+
+I collegamenti in fibra ottica presentano svariati vantaggi:
+\begin{itemize}
+    \item Immunità ai disturbi elettromagnetici.
+    \item Alta capacità trasmissiva (sono operative reti in fibra ottica a 4 Gb/s).
+    \item Bassa attenuazione.
+    \item Dimensioni ridottissime e costi contenuti.
+\end{itemize}
+
+Parametri di attenuazione in fibra ottica:
+\begin{itemize}
+    \item Monomodali $\rightarrow$ attenuazioni $< 0.2$ dB/km.
+    \item Giunzioni $\rightarrow$ attenuazione tra $0.1$ dB e $0.3$ dB.
+    \item Connettori $\rightarrow$ attenuazione compresa tra $0.3$ dB e $0.7$ dB.
+\end{itemize}
+
+Si definisce l'optical power budget.
+
+Le principali topologie di rete sono:
+\begin{itemize}
+    \item Bus.
+    \item Stella.
+    \item Anello $\rightarrow$ unidirezionale o bidirezionale.
+    \item Maglia $\rightarrow$ maglia completa o maglia incompleta.
+\end{itemize}
+
+\subsection{Reti di comunicazione wireless}
+Le tecnologie wireless possono essere riassunte in:
+\begin{itemize}
+    \item Ottiche (IR o simili, senza fibra).
+    \item Radio-frequenza.
+    \item Microonde.
+    \item Cellulari e satellitari.
+    \item Power-line (non utilizza una infrastruttura propria, ma la rete elettrica).
+\end{itemize}
+
+\textbf{Vantaggi} delle reti wireless:
+\begin{itemize}
+    \item Facilità di installazione.
+    \item Modularità e espandibilità $\rightarrow$ scalabilità della rete senza pesanti interventi.
+    \item Assenza di cablaggi $\rightarrow$ riduzione costo e manutenzione.
+    \item Impiego in aree pericolose.
+    \item Automazione di celle di produzione mobili.
+\end{itemize}
+
+\textbf{Svantaggi} delle reti wireless:
+\begin{itemize}
+    \item Inquinamento elettromagnetico.
+    \item Costi di connessione.
+    \item Collasso del sistema nel caso di calamità.
+\end{itemize}
+
+Caratteristiche desiderate e problemi ad esse legate:
+\begin{itemize}
+    \item È desiderabile utilizzare protocolli di comunicazione standard ma attualmente sono più diffusi sistemi proprietari.
+    \item Interfacciabilità con Internet è necessaria ma attualmente richiede un gateway.
+    \item Il basso consumo è fondamentale e si cerca di ricavare energia tramite energy harvesting e risparmiare energia tramite algoritmi speciali.
+\end{itemize}
+
+Di seguito lo schema di un \textbf{sensore wireless}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.45\linewidth]{immagini/smart_meter8}
+\end{figure}
+
+e una tabella che riassume i principali protocolli di comunicazione wireless disponibili
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.75\linewidth]{immagini/smart_meter9}
+\end{figure}
+
+\subsubsection{Bluetooth (IEEE 802.15.1)}
+
+Caratteristiche:
+\begin{itemize}
+    \item Banda 2.4 GHz con modulazione 2FSK, basso consumo, range limitato.
+    \item Frequency hopping (1600 hops/s) su 79 canali (BT Classic) oppure 40 (BLE).
+    \item Accesso con slot temporale di $625\,\mu$s con un massimo di $2871$ bit per slot.
+    \item Multiplazione di tipo TDMA; modulazione a spettro espanso di tipo FHSS (Frequency Hopping Spread Spectrum).
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.4\linewidth]{immagini/smart_meter10}
+\end{figure}
+Per risparmiare sull'energia si spegne la portante temporaneamente e poi la si riaccende.
+
+Organizzazione della rete:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.4\linewidth]{immagini/smart_meter11}
+\end{figure}
+\begin{itemize}
+    \item Piconet con un solo slave.
+    \item Piconet multislave.
+    \item Scatternet.
+\end{itemize}
+
+Esempio di prototipo a basso costo:
+\begin{itemize}
+    \item $\mu$C a basso costo (STM32WB55).
+    \item Ethernet device CS8900 (10baseT).
+\end{itemize}
+
+\subsection{Protocolli wireless locali}
+\subsubsection{Zigbee (IEEE 802.15.4)}
+Caratteristiche:
+\begin{itemize}
+    \item Data rates: 250 kb/s (2.4 GHz); 20/40 kb/s (868/915 MHz).
+    \item 2.4 GHz ISM: 16 canali (250 kbps), 915 MHz ISM: 10 canali (40 kbps), 868 MHz: 1 canale (20 kbps).
+    \item MAC: CSMA-CA.
+    \item Possibilità di bassissimo duty-cycle ($< 10$ ppm).
+\end{itemize}
+
+Se si riesce a far stare il sistema in idle per più tempo, si risparmia molto sulla batteria.
+
+Zigbee ha una funzionalità chiamata meshless: se il master non riesce a raggiungere uno slave, si può usare un altro slave a distanza intermedia come intermediario per la trasmissione.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{immagini/smart_meter12}
+\end{figure}
+In generale, si può scegliere a che livello dello stack intervenire. Nel caso del protocollo ZigBee è garantito anche il livello applicativo con 31 profili tra cui scegliere.
+
+\subsubsection{Wireless USB}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{immagini/smart_meter13}
+\end{figure}
+
+\subsubsection{WIFI (IEEE 808.11)}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{immagini/smart_meter14}
+\end{figure}
+
+\subsection{Reti wireless WAN e low power IoT}
+
+Si distinguono due categorie di reti wireless a lunga distanza:
+\begin{itemize}
+    \item 4/5G based systems $\rightarrow$ CAT-M, LTE-NB1.
+    \item Sub-GHz based systems (lavorano al di sotto dei GHz) $\rightarrow$ LoRa, Sigfox (rete globale), Weightless.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.7\linewidth]{immagini/smart_meter15}
+\end{figure}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{immagini/smart_meter16}
+\end{figure}
+
+
+\section{Energy harvesting}
+
+Il problema dell'alimentazione di reti di sensori wireless può essere risolto mediante:
+\begin{itemize}
+    \item Utilizzo batterie.
+    \item Recupero energia (energy harvesting).
+    \item Microcontrollore a basso consumo con tecnologie di risveglio.
+\end{itemize}
+
+L'\textbf{energy harvesting} è il processo tramite il quale l'energia presente nell'ambiente viene recuperata ed immagazzinata. Spesso si utilizza il termine micro energy harvesting con riferimento a piccoli dispositivi autonomi.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{immagini/smart_meter17}
+\end{figure}
+
+Una moltitudine di sorgenti possono essere impiegate per il recupero di energia:
+\begin{itemize}
+    \item Energia solare.
+    \item Energia termica.
+    \item Energia eolica.
+    \item Gradienti di salinità.
+    \item Energia cinetica.
+    \item Radio frequenza.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.45\linewidth]{immagini/smart_meter19}
+\end{figure}
+
+
+\textbf{Vantaggi} dell'energia harvesting:
+\begin{itemize}
+    \item Adatta ai dispositivi mobili (non sono necessari collegamenti per alimentazioni).
+    \item Più facile installazione.
+    \item Minore necessità di manutenzione.
+    \item Ecologici.
+    \item Maggiore autonomia.
+\end{itemize}
+
+\textbf{Svantaggi} dell'energia harvesting:
+\begin{itemize}
+    \item Dipendenza dalla disponibilità di energia di recupero.
+    \item Limitata potenza disponibile.
+    \item I costi iniziali possono essere più elevati.
+    \item Tecnologia non ancora matura.
+\end{itemize}
+
+Quando ha senso l'energia harvesting:
+\begin{itemize}
+    \item Se c'è disponibilità di sorgenti energetiche.
+    \item Dispositivi difficili da installare ed alimentare.
+    \item Dispositivi difficilmente raggiungibili per effettuare manutenzione.
+    \item Collegamenti via cavo troppo costosi.
+    \item Elevato numero di dispositivi.
+    \item Se sono richiesti dispositivi ecologici.
+    \item High uptime demanded.
+\end{itemize}
+
+I punti fondamentali da tenere in conto nella progettazione per l'energy harvesting sono i seguenti:
+
+\begin{itemize}
+    \item Budget di potenza $\rightarrow$ picco e standby.
+    \item Energy duty cycle $\rightarrow$ rapporto tra energia in ingresso ($E_{in}$) e energia in uscita ($E_{out}$).
+    \item Sorgente di energia.
+    \item Immagazzinamento dell'energia.
+    \item Condizioni operative.
+    \item Condizioni di immagazzinamento.
+    \item Tempo di risposta.
+    \item Costi di gestione.
+\end{itemize}
+
+Le principali tecniche per il recupero dell’energia vibrazionale sono \textbf{piezoelettrico}, \textbf{elettrostatico} ed \textbf{elettromagnetico}:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{immagini/smart_meter20}
+\end{figure}
+
+Per il recupero di energia termica si sfrutta l'\textbf{effetto Seebeck}:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{immagini/smart_meter21}
+\end{figure}
+
+
+\subsection{Immagazzinamento dell'energia recuperata}
+L'energia recuperata non è costante, la potenza non è disponibile a richiesta e non sono ottenibili elevate potenze di picco. Queste problematiche portano alla necessità di un'unità di immagazzinamento di energia. Idealmente dovrebbe avere le seguenti caratteristiche:
+\begin{itemize}
+    \item Capacità di mantenimento infinita.
+    \item Autoscarica trascurabile.
+    \item Capacità illimitata.
+    \item Dimensioni trascurabili.
+    \item Conversione dell'energia non necessarie.
+    \item Capacità di accettare e convogliare energia efficientemente.
+\end{itemize}
+Ma una batteria ideale non esiste.
+
+\newpage
+Di seguito sono riportare le principali soluzioni in commercio con i loro pro e contro:
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.6\linewidth]{immagini/smart_meter22}
+\end{figure}
+
+Una \textbf{batteria a film sottile} è fabbricata per deposito di 
+sottili strati di materiali della batteria. Presenta le seguenti caratteristiche:
+\begin{itemize}
+	\item Celle elettrochimiche a stato solido
+	\item Cicli di vita superiori
+	\item Alta densità di energia
+	\item Flessibilità sul package
+	\item Autoscarica trascurabile
+	\item Ricarica rapida
+	\item A\textbf{}mpio range di temperatura
+\end{itemize}
+
+\subsection{Scelta del microcontrollore per il recupero di energia}
+
+Un MCU adatto al recupero di energia deve avere le seguenti caratteristiche:
+\begin{itemize}
+    \item Capacità di operare con correnti di standby più basse per massimizzare l'energia immagazzinata.
+    \item Consumo in attività basso.
+    \item Capacità di accendersi e spegnersi istantaneamente.
+    \item Funzionamento efficiente con ciclo di servizio più basso delle modalità attivo e standby.
+    \item Capacità analogica per l'interfacciamento e le misure dei sensori.
+    \item Capacità di funzionare a basse tensioni di alimentazione.
+    \item Basse correnti di leakage per massimizzare l'energia recuperata.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.4\linewidth]{immagini/smart_meter23}
+\end{figure}
